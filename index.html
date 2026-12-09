@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Um Pedido Especial para Você 🌹</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Quicksand & Playfair Display & Dancing Script -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Quicksand', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+            script: ['Dancing Script', 'cursive'],
+          },
+          colors: {
+            cream: '#FFF9F5',
+            blush: '#FFE8ED',
+            roseSoft: '#F8B4C4',
+            roseDeep: '#E05A78',
+            roseDark: '#B83B58',
+            goldSoft: '#E6C280',
+            leafLight: '#8FBC8F',
+            leafDark: '#557A55',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estilos personalizados para animações delicadas e a rosa SVG */
+    body {
+      background: radial-gradient(circle at 50% 30%, #FFF9F5 0%, #FFEFF3 55%, #FCE1E8 100%);
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Animação suave de flutuação para a rosa */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(0.8deg); }
+    }
+
+    .rose-floating {
+      animation: gentleFloat 4.5s ease-in-out infinite;
+      transform-origin: 50% 90%;
+    }
+
+    /* Brilho pulsante quando totalmente aberta */
+    @keyframes radiantGlow {
+      0%, 100% { filter: drop-shadow(0 12px 24px rgba(224, 90, 120, 0.25)); }
+      50% { filter: drop-shadow(0 16px 36px rgba(230, 194, 128, 0.55)); }
+    }
+
+    .rose-radiant {
+      animation: gentleFloat 4s ease-in-out infinite, radiantGlow 3s ease-in-out infinite;
+    }
+
+    /* Transições suaves das camadas da rosa */
+    .petal-layer {
+      transition: transform 1.1s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.9s ease;
+      transform-origin: 150px 155px;
+    }
+
+    .leaf-layer {
+      transition: transform 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Gotinhas de água do regador */
+    @keyframes waterDrop {
+      0% { transform: translateY(0) scale(0.8); opacity: 0.95; }
+      80% { opacity: 0.9; }
+      100% { transform: translateY(95px) scale(0.4); opacity: 0; }
+    }
+
+    .water-droplet {
+      animation: waterDrop 0.85s cubic-bezier(0.4, 0, 0.8, 1) forwards;
+    }
+
+    /* Partículas de brilho (sparkles) */
+    @keyframes sparklePop {
+      0% { transform: scale(0) rotate(0deg); opacity: 0; }
+      50% { transform: scale(1.2) rotate(45deg); opacity: 1; }
+      100% { transform: scale(0) rotate(90deg); opacity: 0; }
+    }
+
+    .sparkle-item {
+      animation: sparklePop 1.2s ease-out forwards;
+    }
+
+    /* Animação do regador inclinando */
+    @keyframes tiltCan {
+      0% { transform: rotate(0deg); }
+      35% { transform: rotate(-32deg) translate(-4px, -4px); }
+      75% { transform: rotate(-32deg) translate(-4px, -4px); }
+      100% { transform: rotate(0deg); }
+    }
+
+    .watering-active {
+      animation: tiltCan 1.1s ease-in-out;
+    }
+
+    /* Transição suave do cartão de mensagem */
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translateY(12px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .message-enter {
+      animation: fadeSlideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Barra de rolagem delicada no modal */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF9F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #F8B4C4;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-stone-700 flex flex-col justify-between relative selection:bg-roseSoft/40">
+
+  <!-- Canvas de fundo para pétalas e corações flutuando -->
+  <canvas id="bgCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+
+  <!-- Barra superior discreta com controles de som, personalização e reinício -->
+  <header class="relative z-20 w-full max-w-2xl mx-auto px-4 pt-4 flex items-center justify-between">
+    <div class="flex items-center gap-2 bg-white/70 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-roseSoft/40 shadow-sm">
+      <span class="text-roseDeep text-sm">🌸</span>
+      <span id="headerRecipient" class="text-xs sm:text-sm font-semibold text-stone-600 tracking-wide">Para você</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Botão de Som (Web Audio API) -->
+      <button id="soundToggleBtn" title="Ativar/Desativar sons suaves" class="p-2.5 rounded-full bg-white/80 hover:bg-white text-roseDeep border border-roseSoft/40 shadow-sm transition-all active:scale-95 flex items-center justify-center">
+        <!-- Ícone Som Ativo -->
+        <svg id="iconSoundOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+        </svg>
+        <!-- Ícone Mudo (oculto inicialmente) -->
+        <svg id="iconSoundOff" class="w-4 h-4 hidden text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <!-- Botão Personalizar -->
+      <button id="openCustomModalBtn" title="Personalizar mensagens" class="px-3 py-2 rounded-full bg-white/80 hover:bg-white text-stone-600 hover:text-roseDeep border border-roseSoft/40 shadow-sm text-xs font-semibold transition-all active:scale-95 flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-roseDeep" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+        </svg>
+        <span class="hidden sm:inline">Personalizar</span>
+      </button>
+
+      <!-- Botão Reiniciar -->
+      <button id="resetBtn" title="Recomeçar experiência" class="p-2.5 rounded-full bg-white/80 hover:bg-white text-stone-600 hover:text-roseDeep border border-roseSoft/40 shadow-sm transition-all active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal Centralizado -->
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-3 max-w-lg mx-auto w-full">
+
+    <!-- Título delicado -->
+    <div class="text-center mb-1">
+      <p class="text-xs uppercase tracking-[0.2em] text-roseDeep/80 font-semibold mb-1">Com todo o meu carinho</p>
+      <h1 id="mainTitle" class="font-serif text-2xl sm:text-3xl text-stone-800 font-semibold">
+        Cuide desta rosa para mim...
+      </h1>
+    </div>
+
+    <!-- Indicador de Progresso do Desabrochar (Pétalas) -->
+    <div class="flex items-center gap-2 my-2" aria-label="Progresso do desabrochar">
+      <span class="progress-dot w-2.5 h-2.5 rounded-full bg-roseDeep transition-all duration-300 scale-110"></span>
+      <span class="progress-dot w-2.5 h-2.5 rounded-full bg-roseSoft/50 transition-all duration-300"></span>
+      <span class="progress-dot w-2.5 h-2.5 rounded-full bg-roseSoft/50 transition-all duration-300"></span>
+      <span class="progress-dot w-2.5 h-2.5 rounded-full bg-roseSoft/50 transition-all duration-300"></span>
+      <span class="progress-dot w-2.5 h-2.5 rounded-full bg-roseSoft/50 transition-all duration-300"></span>
+    </div>
+
+    <!-- Palco Interativo da Rosa -->
+    <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center my-1">
+      <!-- Aura suave atrás da rosa -->
+      <div id="roseAura" class="absolute w-44 h-44 rounded-full bg-gradient-to-tr from-roseSoft/30 via-goldSoft/20 to-blush/40 blur-2xl transition-all duration-1000 scale-75 opacity-60"></div>
+
+      <!-- Container para gotinhas de água e brilhos -->
+      <div id="effectsLayer" class="absolute inset-0 pointer-events-none z-20 overflow-visible"></div>
+
+      <!-- SVG Detalhado da Rosa Interativa -->
+      <svg id="interactiveRose" viewBox="0 0 300 320" class="w-full h-full cursor-pointer rose-floating z-10 overflow-visible" role="button" tabindex="0" aria-label="Rosa interativa. Clique ou toque para fazê-la desabrochar">
+        <defs>
+          <!-- Gradientes das pétalas -->
+          <radialGradient id="petalOuterGrad" cx="50%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#FF9EB5"/>
+            <stop offset="60%" stop-color="#E85D7A"/>
+            <stop offset="100%" stop-color="#B53352"/>
+          </radialGradient>
+
+          <radialGradient id="petalMidGrad" cx="50%" cy="25%" r="75%">
+            <stop offset="0%" stop-color="#FFB5C6"/>
+            <stop offset="55%" stop-color="#EE6C88"/>
+            <stop offset="100%" stop-color="#C43E5E"/>
+          </radialGradient>
+
+          <radialGradient id="petalInnerGrad" cx="50%" cy="20%" r="80%">
+            <stop offset="0%" stop-color="#FFD1DC"/>
+            <stop offset="50%" stop-color="#F57D98"/>
+            <stop offset="100%" stop-color="#CC4767"/>
+          </radialGradient>
+
+          <radialGradient id="goldCenterGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#FFF3B0"/>
+            <stop offset="65%" stop-color="#E6C280"/>
+            <stop offset="100%" stop-color="#C99A49"/>
+          </radialGradient>
+
+          <!-- Gradiente do caule e folhas -->
+          <linearGradient id="stemGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#557A55"/>
+            <stop offset="50%" stop-color="#76A376"/>
+            <stop offset="100%" stop-color="#4A6B4A"/>
+          </linearGradient>
+
+          <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#98C798"/>
+            <stop offset="100%" stop-color="#547B54"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Caule delicado -->
+        <g id="stemGroup" class="transition-transform duration-1000" style="transform-origin: 150px 305px;">
+          <path d="M150,155 Q146,230 150,305" stroke="url(#stemGrad)" stroke-width="7" stroke-linecap="round" fill="none"/>
+          <!-- Pequenos espinhos fofos arredondados -->
+          <path d="M148,205 Q139,202 142,196 Q146,199 148,200" fill="#557A55"/>
+          <path d="M149,255 Q158,252 155,246 Q151,249 149,250" fill="#557A55"/>
+
+          <!-- Folha Esquerda -->
+          <g id="leafLeft" class="leaf-layer" style="transform-origin: 148px 232px; transform: rotate(22deg) scale(0.85);">
+            <path d="M148,232 C115,212 85,222 78,242 C102,254 130,248 148,232 Z" fill="url(#leafGrad)"/>
+            <path d="M146,232 Q115,232 84,240" stroke="#466946" stroke-width="1.5" fill="none" opacity="0.6"/>
+          </g>
+
+          <!-- Folha Direita -->
+          <g id="leafRight" class="leaf-layer" style="transform-origin: 150px 212px; transform: rotate(-22deg) scale(0.85);">
+            <path d="M150,212 C183,192 213,202 220,222 C196,234 168,228 150,212 Z" fill="url(#leafGrad)"/>
+            <path d="M152,212 Q183,212 214,220" stroke="#466946" stroke-width="1.5" fill="none" opacity="0.6"/>
+          </g>
+        </g>
+
+        <!-- Cabeça da Flor (Pétalas em 4 camadas concêntricas) -->
+        <g id="flowerHead" class="transition-transform duration-1000" style="transform-origin: 150px 155px;">
+
+          <!-- Camada 1: Pétalas Externas Grandes (Desabrocham por último/abrem bem) -->
+          <g id="layerOuter" class="petal-layer" style="transform: scale(0.45) translateY(18px); opacity: 0.25;">
+            <!-- Pétala Superior -->
+            <path d="M150,155 C105,120 110,60 150,55 C190,60 195,120 150,155 Z" fill="url(#petalOuterGrad)" stroke="#B53352" stroke-width="0.8"/>
+            <!-- Pétala Inferior Esquerda -->
+            <path d="M150,155 C95,155 68,110 92,82 C118,65 145,105 150,155 Z" fill="url(#petalOuterGrad)" stroke="#B53352" stroke-width="0.8"/>
+            <!-- Pétala Inferior Direita -->
+            <path d="M150,155 C205,155 232,110 208,82 C182,65 155,105 150,155 Z" fill="url(#petalOuterGrad)" stroke="#B53352" stroke-width="0.8"/>
+            <!-- Pétala Base Esquerda -->
+            <path d="M150,155 C92,175 72,135 98,115 C122,102 142,132 150,155 Z" fill="url(#petalOuterGrad)" stroke="#B53352" stroke-width="0.8"/>
+            <!-- Pétala Base Direita -->
+            <path d="M150,155 C208,175 228,135 202,115 C178,102 158,132 150,155 Z" fill="url(#petalOuterGrad)" stroke="#B53352" stroke-width="0.8"/>
+          </g>
+
+          <!-- Camada 2: Pétalas Intermediárias -->
+          <g id="layerMid" class="petal-layer" style="transform: scale(0.55) translateY(12px); opacity: 0.65;">
+            <path d="M150,155 C112,125 118,75 150,70 C182,75 188,125 150,155 Z" fill="url(#petalMidGrad)" stroke="#C43E5E" stroke-width="0.8"/>
+            <path d="M150,155 C102,148 86,105 112,86 C135,74 148,112 150,155 Z" fill="url(#petalMidGrad)" stroke="#C43E5E" stroke-width="0.8"/>
+            <path d="M150,155 C198,148 214,105 188,86 C165,74 152,112 150,155 Z" fill="url(#petalMidGrad)" stroke="#C43E5E" stroke-width="0.8"/>
+            <path d="M150,155 C110,168 104,125 130,115 C145,110 150,135 150,155 Z" fill="url(#petalMidGrad)" stroke="#C43E5E" stroke-width="0.8"/>
+            <path d="M150,155 C190,168 196,125 170,115 C155,110 150,135 150,155 Z" fill="url(#petalMidGrad)" stroke="#C43E5E" stroke-width="0.8"/>
+          </g>
+
+          <!-- Camada 3: Pétalas Internas Envolventes -->
+          <g id="layerInner" class="petal-layer" style="transform: scale(0.75) translateY(6px); opacity: 0.9;">
+            <path d="M150,155 C122,132 126,90 150,86 C174,90 178,132 150,155 Z" fill="url(#petalInnerGrad)"/>
+            <path d="M150,155 C116,144 112,106 134,96 C152,88 156,122 150,155 Z" fill="url(#petalInnerGrad)" stroke="#D45070" stroke-width="0.7"/>
+            <path d="M150,155 C184,144 188,106 166,96 C148,88 144,122 150,155 Z" fill="url(#petalInnerGrad)" stroke="#D45070" stroke-width="0.7"/>
+          </g>
+
+          <!-- Camada 4: Miolo / Botão Central e Brilho Dourado -->
+          <g id="layerCore" class="petal-layer" style="transform: scale(0.92);">
+            <!-- Miolo dourado suave que aparece quando abre bem -->
+            <circle id="goldHeartCenter" cx="150" cy="126" r="11" fill="url(#goldCenterGrad)" opacity="0" class="transition-opacity duration-1000"/>
+            <!-- Pétala espiral central -->
+            <path d="M150,155 C132,140 132,108 150,104 C168,108 168,140 150,155 Z" fill="#F27995" stroke="#C43E5E" stroke-width="0.8"/>
+            <path d="M142,130 Q150,116 158,130 Q150,138 142,130 Z" fill="#FFD9E2" opacity="0.85"/>
+          </g>
+
+          <!-- Sépalas Verdes na base do botão (abraçam o botão fechado e abrem depois) -->
+          <g id="sepalsGroup" class="petal-layer" style="transform: scale(1);">
+            <path d="M150,158 C134,152 124,132 132,120 C138,134 144,145 150,158 Z" fill="#5E875E"/>
+            <path d="M150,158 C166,152 176,132 168,120 C162,134 156,145 150,158 Z" fill="#5E875E"/>
+            <path d="M150,160 C142,155 144,136 150,128 C156,136 158,155 150,160 Z" fill="#739E73"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Cartão Delicado de Mensagem -->
+    <div id="messageCard" class="w-full bg-white/85 backdrop-blur-md border border-roseSoft/50 rounded-3xl p-5 sm:p-6 shadow-[0_10px_30px_rgba(224,90,120,0.08)] text-center transition-all duration-500">
+      <div id="messageContent" class="message-enter">
+        <span id="stageBadge" class="inline-block px-3 py-0.5 rounded-full bg-blush text-roseDeep text-[11px] font-bold tracking-wider uppercase mb-2">
+          Botão Fechado • Toque ou regue
+        </span>
+        <p id="apologyText" class="font-serif text-lg sm:text-xl text-stone-700 leading-relaxed">
+          "Essa pequena rosa ainda está tímida e fechadinha... Toque nela ou use o regador para ver o que ela quer te dizer."
+        </p>
+      </div>
+
+      <!-- Área de Ação: Botão Regador (Estágios 0 a 3) -->
+      <div id="wateringControls" class="mt-5 flex flex-col items-center gap-2">
+        <button id="waterBtn" class="group relative inline-flex items-center gap-2.5 px-6 py-3 rounded-full bg-gradient-to-r from-roseDeep to-[#EB738E] hover:from-[#D44968] hover:to-roseDeep text-white font-semibold text-sm sm:text-base shadow-[0_6px_20px_rgba(224,90,120,0.3)] hover:shadow-[0_8px_25px_rgba(224,90,120,0.45)] transition-all duration-300 active:scale-95">
+          <!-- Ícone SVG Fofo de Regador -->
+          <svg id="wateringCanIcon" class="w-5 h-5 text-cream transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 10h8v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8z" fill="rgba(255,255,255,0.2)"/>
+            <path d="M16 12h2.5a2.5 2.5 0 0 1 0 5H16"/>
+            <path d="M8 14L3 9"/>
+            <path d="M2 10l2-2"/>
+            <path d="M10 10V7a2 2 0 0 1 4 0v3"/>
+          </svg>
+          <span id="waterBtnLabel">Regar a rosa com carinho</span>
+        </button>
+        <span class="text-[11px] text-stone-400">Dica: você também pode tocar diretamente nas pétalas 🌸</span>
+      </div>
+
+      <!-- Área Final: Pedido "Você me desculpa?" (Estágio 4 - Totalmente aberta) -->
+      <div id="finalProposalControls" class="hidden mt-5 pt-4 border-t border-roseSoft/30">
+        <h2 id="finalQuestionText" class="font-script text-3xl sm:text-4xl text-roseDeep mb-4">
+          Você me desculpa?
+        </h2>
+
+        <div id="buttonsArena" class="relative flex flex-wrap items-center justify-center gap-3 min-h-[64px]">
+          <!-- Botão SIM -->
+          <button id="yesBtn" class="z-20 px-7 py-3.5 rounded-full bg-gradient-to-r from-roseDeep via-[#EB6B88] to-goldSoft text-white font-bold text-base sm:text-lg shadow-[0_8px_25px_rgba(224,90,120,0.38)] hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-2">
+            <span>Sim, eu te desculpo</span>
+            <span class="text-lg">❤️</span>
+          </button>
+
+          <!-- Botão Fofo que foge / muda de frase -->
+          <button id="noBtn" class="z-10 px-5 py-3 rounded-full bg-cream hover:bg-blush text-stone-600 border border-roseSoft/70 font-semibold text-sm shadow-sm transition-all duration-300">
+            Ainda estou pensando...
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Rodapé delicado -->
+  <footer class="relative z-10 text-center py-3 px-4">
+    <p id="footerSignature" class="text-xs text-stone-400 font-medium">
+      Feito com arrependimento sincero e muito amor 💕
+    </p>
+  </footer>
+
+  <!-- Modal / Tela de Celebração quando clicar em "Sim, eu te desculpo" -->
+  <div id="celebrationModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/35 backdrop-blur-sm transition-opacity duration-500">
+    <div class="relative w-full max-w-md bg-gradient-to-b from-cream to-blush/90 border-2 border-goldSoft/60 rounded-[2rem] p-6 sm:p-8 shadow-2xl text-center transform transition-all scale-95 opacity-0" id="celebrationCard">
+      <!-- Selo superior -->
+      <div class="w-16 h-16 mx-auto -mt-12 mb-3 rounded-full bg-gradient-to-tr from-roseDeep to-goldSoft p-0.5 shadow-lg">
+        <div class="w-full h-full bg-cream rounded-full flex items-center justify-center text-3xl">
+          🌹
+        </div>
+      </div>
+
+      <span class="inline-block px-3 py-1 rounded-full bg-goldSoft/25 text-amber-800 text-xs font-bold tracking-wider uppercase mb-2">
+        Obrigada por me perdoar! ✨
+      </span>
+
+      <h3 id="celebrationTitle" class="font-script text-4xl text-roseDeep mb-3">
+        Meu coração está em paz!
+      </h3>
+
+      <div class="bg-white/80 rounded-2xl p-4 sm:p-5 border border-roseSoft/40 text-left shadow-inner mb-5 max-h-60 overflow-y-auto">
+        <p id="finalLetterText" class="font-serif text-stone-700 text-base leading-relaxed whitespace-pre-line">
+          Prometo cuidar melhor de nós, ouvir com mais calma e nunca deixar o orgulho falar mais alto que o carinho que sinto por você.
+
+          Essa rosa agora está completamente aberta, assim como o meu coração para fazer você sorrir todos os dias. Te amo muito! ❤️
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+        <button id="morePetalsBtn" class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-roseDeep hover:bg-roseDark text-white font-semibold text-sm shadow-md transition-all active:scale-95">
+          Mais chuva de pétalas 🌸
+        </button>
+        <button id="closeCelebrationBtn" class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-white hover:bg-cream text-stone-600 border border-roseSoft/60 font-semibold text-sm transition-all">
+          Voltar para a rosa
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Personalização -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/40 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-cream border border-roseSoft rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-serif text-xl font-semibold text-stone-800 flex items-center gap-2">
+          <span>✨</span> Personalizar Pedido
+        </h3>
+        <button id="closeCustomModalBtn" class="p-1.5 rounded-full hover:bg-blush text-stone-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="customForm" class="space-y-3.5 text-sm">
+        <div>
+          <label class="block font-semibold text-stone-600 mb-1">Nome / Apelido carinhoso</label>
+          <input type="text" id="inputRecipient" placeholder="Ex: Meu amor, Vida, Ana..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-roseSoft/60 focus:outline-none focus:border-roseDeep">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-600 mb-1">Mensagem 1 (Quando começar a abrir)</label>
+          <input type="text" id="inputMsg1" class="w-full px-3.5 py-2 rounded-xl bg-white border border-roseSoft/60 focus:outline-none focus:border-roseDeep">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-600 mb-1">Mensagem 2 (Meio aberta)</label>
+          <input type="text" id="inputMsg2" class="w-full px-3.5 py-2 rounded-xl bg-white border border-roseSoft/60 focus:outline-none focus:border-roseDeep">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-600 mb-1">Mensagem 3 (Quase radiante)</label>
+          <input type="text" id="inputMsg3" class="w-full px-3.5 py-2 rounded-xl bg-white border border-roseSoft/60 focus:outline-none focus:border-roseDeep">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-600 mb-1">Carta Final (Após clicar em Sim)</label>
+          <textarea id="inputFinalLetter" rows="4" class="w-full px-3.5 py-2 rounded-xl bg-white border border-roseSoft/60 focus:outline-none focus:border-roseDeep"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="restoreDefaultsBtn" class="px-4 py-2 rounded-full text-xs font-semibold text-stone-500 hover:bg-blush transition-colors">
+            Restaurar padrão
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-full bg-roseDeep hover:bg-roseDark text-white font-semibold shadow-md transition-all">
+            Salvar e Aplicar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notificação Toast suave -->
+  <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div class="px-4 py-2 rounded-full bg-stone-800/90 text-cream text-xs font-semibold shadow-lg backdrop-blur-sm">
+      Mensagens atualizadas com carinho! 🌸
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * CONFIGURAÇÕES E ESTADO DA EXPERIÊNCIA
+     * ============================================================================
+     */
+    const defaultData = {
+      recipient: "Para você",
+      stages: [
+        {
+          badge: "Botão Fechado • Toque ou regue",
+          text: "\"Essa pequena rosa ainda está tímida e fechadinha... Toque nela ou use o regador para ver o que ela quer te dizer.\"",
+          btnLabel: "Regar a rosa com carinho"
+        },
+        {
+          badge: "Primeira Pétala • Sinceridade",
+          text: "\"Eu sei que errei e sinto muito por ter te deixado chateada. Ficar longe do seu sorriso aperta o meu coração...\"",
+          btnLabel: "Continuar regando 💧"
+        },
+        {
+          badge: "Desabrochando • Carinho",
+          text: "\"Você é a pessoa mais importante para mim. Cada detalhe nosso tem um valor imenso na minha vida.\"",
+          btnLabel: "Dar mais um pouco de amor ✨"
+        },
+        {
+          badge: "Quase Radiante • Promessa",
+          text: "\"Prometo ter mais paciência, te ouvir com mais atenção e cuidar melhor de nós todos os dias.\"",
+          btnLabel: "Abrir a última pétala 🌹"
+        },
+        {
+          badge: "Rosa Totalmente Aberta ✨",
+          text: "\"Assim como esta rosa desabrochou por inteiro, meu coração está aberto esperando por você.\"",
+          btnLabel: ""
+        }
+      ],
+      finalLetter: "Prometo cuidar melhor de nós, ouvir com mais calma e nunca deixar o orgulho falar mais alto que o carinho que sinto por você.\n\nEssa rosa agora está completamente aberta, assim como o meu coração para fazer você sorrir todos os dias. Te amo muito! ❤️"
+    };
+
+    // Estado atual
+    let state = {
+      stage: 0, // 0 a 4
+      maxStage: 4,
+      soundEnabled: true,
+      noClickCount: 0,
+      yesScale: 1,
+      data: JSON.parse(JSON.stringify(defaultData))
+    };
+
+    // Frases fofas para o botão "Ainda estou pensando..."
+    const playfulNoPhrases = [
+      "Ainda estou pensando...",
+      "Por favorzinho? 🥺",
+      "Olha como essa rosa ficou linda...",
+      "Prometo um abraço bem apertado!",
+      "Faço seu doce favorito 🍫",
+      "Não consigo ficar sem você 💕",
+      "Clica no rosa ali do lado 👉❤️",
+      "Juro que vou me comportar! 😇"
+    ];
+
+    /**
+     * ============================================================================
+     * SINTETIZADOR DE ÁUDIO SUAVE (WEB AUDIO API) - SEM ARQUIVOS EXTERNOS
+     * ============================================================================
+     */
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    // Som delicado de gota d'água / harpa ao regar ou tocar na rosa
+    function playBloomChime(stageIndex) {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        // Notas de uma escala pentatônica maior doce (C5, D5, E5, G5, A5, C6)
+        const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        const baseFreq = scale[Math.min(stageIndex, scale.length - 1)];
+
+        const now = audioCtx.currentTime;
+
+        // Nota principal suave
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.01, now + 0.6);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.12, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.95);
+
+        // Harmônico brilhante sutil
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(baseFreq * 1.5, now + 0.06);
+
+        gain2.gain.setValueAtTime(0.001, now + 0.06);
+        gain2.gain.linearRampToValueAtTime(0.05, now + 0.1);
+        gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(now + 0.06);
+        osc2.stop(now + 0.85);
+      } catch (e) {
+        // Falha silenciosa caso o navegador bloqueie áudio
+      }
+    }
+
+    // Melodia romântica de celebração ao aceitar o pedido
+    function playCelebrationMelody() {
+      if (!state.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const notes = [
+          { freq: 523.25, time: 0.0, dur: 0.5 },   // C5
+          { freq: 659.25, time: 0.14, dur: 0.5 },  // E5
+          { freq: 783.99, time: 0.28, dur: 0.6 },  // G5
+          { freq: 1046.50, time: 0.44, dur: 1.2 }, // C6
+          { freq: 987.77, time: 0.65, dur: 0.5 },  // B5
+          { freq: 1046.50, time: 0.85, dur: 1.5 }  // C6
+        ];
+
+        const now = audioCtx.currentTime;
+        notes.forEach(n => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(n.freq, now + n.time);
+
+          gain.gain.setValueAtTime(0.001, now + n.time);
+          gain.gain.linearRampToValueAtTime(0.11, now + n.time + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + n.time + n.dur);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + n.time);
+          osc.stop(now + n.time + n.dur + 0.05);
+        });
+      } catch (e) {}
+    }
+
+    /**
+     * ============================================================================
+     * ELEMENTOS DO DOM E LÓGICA DE DESABROCHAR DA ROSA
+     * ============================================================================
+     */
+    const interactiveRose = document.getElementById('interactiveRose');
+    const waterBtn = document.getElementById('waterBtn');
+    const waterBtnLabel = document.getElementById('waterBtnLabel');
+    const wateringCanIcon = document.getElementById('wateringCanIcon');
+    const wateringControls = document.getElementById('wateringControls');
+    const finalProposalControls = document.getElementById('finalProposalControls');
+
+    const stageBadge = document.getElementById('stageBadge');
+    const apologyText = document.getElementById('apologyText');
+    const messageContent = document.getElementById('messageContent');
+    const progressDots = document.querySelectorAll('.progress-dot');
+    const effectsLayer = document.getElementById('effectsLayer');
+    const roseAura = document.getElementById('roseAura');
+
+    // Camadas SVG da Rosa
+    const layerOuter = document.getElementById('layerOuter');
+    const layerMid = document.getElementById('layerMid');
+    const layerInner = document.getElementById('layerInner');
+    const layerCore = document.getElementById('layerCore');
+    const sepalsGroup = document.getElementById('sepalsGroup');
+    const goldHeartCenter = document.getElementById('goldHeartCenter');
+    const leafLeft = document.getElementById('leafLeft');
+    const leafRight = document.getElementById('leafRight');
+
+    // Atualiza a geometria visual da rosa de acordo com o estágio (0 a 4)
+    function updateRoseVisuals(stage) {
+      // Atualiza bolinhas de progresso
+      progressDots.forEach((dot, idx) => {
+        if (idx <= stage) {
+          dot.classList.remove('bg-roseSoft/50');
+          dot.classList.add('bg-roseDeep');
+          dot.style.transform = idx === stage ? 'scale(1.25)' : 'scale(1)';
+        } else {
+          dot.classList.add('bg-roseSoft/50');
+          dot.classList.remove('bg-roseDeep');
+          dot.style.transform = 'scale(1)';
+        }
+      });
+
+      // Configurações por estágio de abertura
+      switch (stage) {
+        case 0: // Botão fechado e tímido
+          sepalsGroup.style.transform = 'scale(1) translateY(0px)';
+          sepalsGroup.style.opacity = '1';
+          layerCore.style.transform = 'scale(0.88)';
+          layerInner.style.transform = 'scale(0.68) translateY(8px)';
+          layerInner.style.opacity = '0.85';
+          layerMid.style.transform = 'scale(0.48) translateY(15px)';
+          layerMid.style.opacity = '0.45';
+          layerOuter.style.transform = 'scale(0.38) translateY(20px)';
+          layerOuter.style.opacity = '0.15';
+          goldHeartCenter.style.opacity = '0';
+          leafLeft.style.transform = 'rotate(24deg) scale(0.82)';
+          leafRight.style.transform = 'rotate(-24deg) scale(0.82)';
+          roseAura.style.transform = 'scale(0.7)';
+          roseAura.style.opacity = '0.4';
+          interactiveRose.classList.remove('rose-radiant');
+          break;
+
+        case 1: // Primeiras pétalas internas começam a soltar
+          sepalsGroup.style.transform = 'scale(1.06) translateY(6px)';
+          layerCore.style.transform = 'scale(0.96)';
+          layerInner.style.transform = 'scale(0.88) translateY(2px)';
+          layerInner.style.opacity = '0.95';
+          layerMid.style.transform = 'scale(0.65) translateY(10px)';
+          layerMid.style.opacity = '0.75';
+          layerOuter.style.transform = 'scale(0.5) translateY(16px)';
+          layerOuter.style.opacity = '0.35';
+          leafLeft.style.transform = 'rotate(14deg) scale(0.9)';
+          leafRight.style.transform = 'rotate(-14deg) scale(0.9)';
+          roseAura.style.transform = 'scale(0.85)';
+          roseAura.style.opacity = '0.6';
+          break;
+
+        case 2: // Meio aberta, pétalas intermediárias ganham forma
+          sepalsGroup.style.transform = 'scale(1.12) translateY(10px)';
+          layerCore.style.transform = 'scale(1.02)';
+          layerInner.style.transform = 'scale(0.98) translateY(0px)';
+          layerMid.style.transform = 'scale(0.86) translateY(3px)';
+          layerMid.style.opacity = '0.95';
+          layerOuter.style.transform = 'scale(0.68) translateY(10px)';
+          layerOuter.style.opacity = '0.65';
+          leafLeft.style.transform = 'rotate(6deg) scale(0.96)';
+          leafRight.style.transform = 'rotate(-6deg) scale(0.96)';
+          roseAura.style.transform = 'scale(1)';
+          roseAura.style.opacity = '0.75';
+          break;
+
+        case 3: // Quase totalmente aberta, pétalas externas se expandem
+          sepalsGroup.style.transform = 'scale(1.15) translateY(12px)';
+          layerCore.style.transform = 'scale(1.06)';
+          layerInner.style.transform = 'scale(1.03) translateY(-2px)';
+          layerMid.style.transform = 'scale(0.98) translateY(0px)';
+          layerOuter.style.transform = 'scale(0.88) translateY(3px)';
+          layerOuter.style.opacity = '0.92';
+          goldHeartCenter.style.opacity = '0.5';
+          leafLeft.style.transform = 'rotate(0deg) scale(1)';
+          leafRight.style.transform = 'rotate(0deg) scale(1)';
+          roseAura.style.transform = 'scale(1.15)';
+          roseAura.style.opacity = '0.88';
+          break;
+
+        case 4: // Totalmente desabrochada, radiante e com miolo dourado!
+          sepalsGroup.style.transform = 'scale(1.18) translateY(14px)';
+          layerCore.style.transform = 'scale(1.1)';
+          layerInner.style.transform = 'scale(1.08) translateY(-3px)';
+          layerMid.style.transform = 'scale(1.05) translateY(-2px)';
+          layerOuter.style.transform = 'scale(1.04) translateY(0px)';
+          layerOuter.style.opacity = '1';
+          goldHeartCenter.style.opacity = '1';
+          leafLeft.style.transform = 'rotate(-4deg) scale(1.04)';
+          leafRight.style.transform = 'rotate(4deg) scale(1.04)';
+          roseAura.style.transform = 'scale(1.35)';
+          roseAura.style.opacity = '1';
+          interactiveRose.classList.add('rose-radiant');
+          break;
+      }
+    }
+
+    // Cria efeitos visuais de gotinhas de água e brilhos ao redor da rosa
+    function triggerBloomEffects(withWater = true) {
+      // Gotinhas d'água
+      if (withWater) {
+        const dropCoords = [
+          { x: 115, y: 45, delay: 0 },
+          { x: 145, y: 35, delay: 80 },
+          { x: 175, y: 48, delay: 150 },
+          { x: 130, y: 55, delay: 220 },
+          { x: 162, y: 40, delay: 280 }
+        ];
+        dropCoords.forEach(d => {
+          setTimeout(() => {
+            const drop = document.createElement('div');
+            drop.className = 'water-droplet absolute text-sky-400 text-sm';
+            drop.style.left = `${(d.x / 300) * 100}%`;
+            drop.style.top = `${(d.y / 320) * 100}%`;
+            drop.innerHTML = '💧';
+            effectsLayer.appendChild(drop);
+            setTimeout(() => drop.remove(), 900);
+          }, d.delay);
+        });
+      }
+
+      // Brilhos dourados e corações
+      const sparkles = ['✨', '🌸', '✨', '💖', '✨'];
+      sparkles.forEach((symbol, i) => {
+        setTimeout(() => {
+          const sp = document.createElement('div');
+          sp.className = 'sparkle-item absolute text-base sm:text-lg';
+          const angle = (i / sparkles.length) * Math.PI * 2;
+          const radius = 34 + Math.random() * 14;
+          const leftPct = 50 + Math.cos(angle) * radius;
+          const topPct = 45 + Math.sin(angle) * radius;
+          sp.style.left = `${leftPct}%`;
+          sp.style.top = `${topPct}%`;
+          sp.textContent = symbol;
+          effectsLayer.appendChild(sp);
+          setTimeout(() => sp.remove(), 1250);
+        }, i * 90);
+      });
+    }
+
+    // Atualiza o cartão de texto com animação suave
+    function updateMessageCard(stage) {
+      const stageInfo = state.data.stages[stage];
+
+      // Reinicia animação CSS do conteúdo
+      messageContent.classList.remove('message-enter');
+      void messageContent.offsetWidth; // força reflow
+      messageContent.classList.add('message-enter');
+
+      stageBadge.textContent = stageInfo.badge;
+      apologyText.textContent = stageInfo.text;
+
+      if (stage < state.maxStage) {
+        wateringControls.classList.remove('hidden');
+        finalProposalControls.classList.add('hidden');
+        waterBtnLabel.textContent = stageInfo.btnLabel;
+      } else {
+        wateringControls.classList.add('hidden');
+        finalProposalControls.classList.remove('hidden');
+      }
+    }
+
+    // Avança um estágio do desabrochar
+    function advanceBloom(fromWaterButton = false) {
+      if (state.stage < state.maxStage) {
+        state.stage++;
+        playBloomChime(state.stage);
+        updateRoseVisuals(state.stage);
+        updateMessageCard(state.stage);
+        triggerBloomEffects(fromWaterButton);
+
+        // Se chegou no estágio final, solta uma mini chuva de pétalas no fundo
+        if (state.stage === state.maxStage) {
+          spawnBurstParticles(22);
+        }
+      } else {
+        // Se já estiver totalmente aberta e clicar na rosa, solta brilhos extras
+        playBloomChime(5);
+        triggerBloomEffects(false);
+        spawnBurstParticles(10);
+      }
+    }
+
+    // Evento no botão regador
+    waterBtn.addEventListener('click', () => {
+      wateringCanIcon.classList.remove('watering-active');
+      void wateringCanIcon.offsetWidth;
+      wateringCanIcon.classList.add('watering-active');
+      advanceBloom(true);
+    });
+
+    // Evento ao clicar/tocar diretamente na rosa
+    interactiveRose.addEventListener('click', () => {
+      advanceBloom(false);
+    });
+
+    interactiveRose.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        advanceBloom(false);
+      }
+    });
+
+    /**
+     * ============================================================================
+     * BOTÕES FINAIS ("SIM" E O BOTÃO FOFO QUE FOGE/MUDA DE FRASE)
+     * ============================================================================
+     */
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const celebrationModal = document.getElementById('celebrationModal');
+    const celebrationCard = document.getElementById('celebrationCard');
+    const morePetalsBtn = document.getElementById('morePetalsBtn');
+    const closeCelebrationBtn = document.getElementById('closeCelebrationBtn');
+
+    // Comportamento fofo e divertido do botão "Ainda estou pensando..."
+    function handlePlayfulNoInteraction(e) {
+      if (e) e.preventDefault();
+      state.noClickCount++;
+
+      // Muda a frase para algo cada vez mais fofo
+      const phraseIndex = state.noClickCount % playfulNoPhrases.length;
+      noBtn.textContent = playfulNoPhrases[phraseIndex];
+
+      // Faz o botão "Sim" crescer sutilmente para chamar atenção
+      state.yesScale = Math.min(state.yesScale + 0.06, 1.28);
+      yesBtn.style.transform = `scale(${state.yesScale})`;
+
+      // Move suavemente o botão "Não" dentro de limites seguros para não sair da tela
+      const maxOffsetX = window.innerWidth < 450 ? 45 : 75;
+      const maxOffsetY = 24;
+      const randomX = (Math.random() * 2 - 1) * maxOffsetX;
+      const randomY = (Math.random() * 2 - 1) * maxOffsetY;
+
+      noBtn.style.transform = `translate(${randomX}px, ${randomY}px) scale(${Math.max(0.86, 1 - state.noClickCount * 0.02)})`;
+    }
+
+    noBtn.addEventListener('click', handlePlayfulNoInteraction);
+    // Em desktop, também dá uma esquivadinha fofa após a primeira interação
+    noBtn.addEventListener('mouseenter', () => {
+      if (state.noClickCount > 0 && window.innerWidth >= 640) {
+        handlePlayfulNoInteraction();
+      }
+    });
+
+    // Quando clica em "Sim, eu te desculpo ❤️"
+    yesBtn.addEventListener('click', () => {
+      playCelebrationMelody();
+      spawnBurstParticles(75); // Chuva intensa de pétalas e corações!
+
+      // Exibe modal de celebração
+      celebrationModal.classList.remove('hidden');
+      celebrationModal.classList.add('flex');
+      setTimeout(() => {
+        celebrationCard.classList.remove('scale-95', 'opacity-0');
+        celebrationCard.classList.add('scale-100', 'opacity-100');
+      }, 20);
+    });
+
+    morePetalsBtn.addEventListener('click', () => {
+      playBloomChime(5);
+      spawnBurstParticles(60);
+    });
+
+    closeCelebrationBtn.addEventListener('click', () => {
+      celebrationCard.classList.remove('scale-100', 'opacity-100');
+      celebrationCard.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => {
+        celebrationModal.classList.add('hidden');
+        celebrationModal.classList.remove('flex');
+      }, 300);
+    });
+
+    /**
+     * ============================================================================
+     * CONTROLES SUPERIORES: SOM, REINICIAR E PERSONALIZAR
+     * ============================================================================
+     */
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const iconSoundOn = document.getElementById('iconSoundOn');
+    const iconSoundOff = document.getElementById('iconSoundOff');
+    const resetBtn = document.getElementById('resetBtn');
+
+    soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      if (state.soundEnabled) {
+        iconSoundOn.classList.remove('hidden');
+        iconSoundOff.classList.add('hidden');
+        playBloomChime(2);
+      } else {
+        iconSoundOn.classList.add('hidden');
+        iconSoundOff.classList.remove('hidden');
+      }
+    });
+
+    function resetExperience() {
+      state.stage = 0;
+      state.noClickCount = 0;
+      state.yesScale = 1;
+      yesBtn.style.transform = 'scale(1)';
+      noBtn.style.transform = 'translate(0, 0) scale(1)';
+      noBtn.textContent = playfulNoPhrases[0];
+      updateRoseVisuals(0);
+      updateMessageCard(0);
+    }
+
+    resetBtn.addEventListener('click', () => {
+      resetExperience();
+      showToast("Experiência reiniciada 🌱");
+    });
+
+    // Modal de Personalização
+    const customModal = document.getElementById('customModal');
+    const openCustomModalBtn = document.getElementById('openCustomModalBtn');
+    const closeCustomModalBtn = document.getElementById('closeCustomModalBtn');
+    const customForm = document.getElementById('customForm');
+    const restoreDefaultsBtn = document.getElementById('restoreDefaultsBtn');
+
+    const inputRecipient = document.getElementById('inputRecipient');
+    const inputMsg1 = document.getElementById('inputMsg1');
+    const inputMsg2 = document.getElementById('inputMsg2');
+    const inputMsg3 = document.getElementById('inputMsg3');
+    const inputFinalLetter = document.getElementById('inputFinalLetter');
+
+    const headerRecipient = document.getElementById('headerRecipient');
+    const finalLetterText = document.getElementById('finalLetterText');
+    const toastNotification = document.getElementById('toastNotification');
+
+    function showToast(msg) {
+      toastNotification.querySelector('div').textContent = msg;
+      toastNotification.classList.remove('opacity-0', 'translate-y-3');
+      toastNotification.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toastNotification.classList.add('opacity-0', 'translate-y-3');
+        toastNotification.classList.remove('opacity-100', 'translate-y-0');
+      }, 2600);
+    }
+
+    function openCustomization() {
+      inputRecipient.value = state.data.recipient;
+      inputMsg1.value = state.data.stages[1].text.replace(/^"|"$/g, '');
+      inputMsg2.value = state.data.stages[2].text.replace(/^"|"$/g, '');
+      inputMsg3.value = state.data.stages[3].text.replace(/^"|"$/g, '');
+      inputFinalLetter.value = state.data.finalLetter;
+
+      customModal.classList.remove('hidden');
+      customModal.classList.add('flex');
+    }
+
+    function closeCustomization() {
+      customModal.classList.add('hidden');
+      customModal.classList.remove('flex');
+    }
+
+    openCustomModalBtn.addEventListener('click', openCustomization);
+    closeCustomModalBtn.addEventListener('click', closeCustomization);
+
+    customForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rec = inputRecipient.value.trim() || "Para você";
+      state.data.recipient = rec;
+      headerRecipient.textContent = rec;
+
+      if (inputMsg1.value.trim()) state.data.stages[1].text = `"${inputMsg1.value.trim()}"`;
+      if (inputMsg2.value.trim()) state.data.stages[2].text = `"${inputMsg2.value.trim()}"`;
+      if (inputMsg3.value.trim()) state.data.stages[3].text = `"${inputMsg3.value.trim()}"`;
+      if (inputFinalLetter.value.trim()) {
+        state.data.finalLetter = inputFinalLetter.value.trim();
+        finalLetterText.textContent = state.data.finalLetter;
+      }
+
+      updateMessageCard(state.stage);
+      closeCustomization();
+      showToast("Pedido personalizado com sucesso! ✨");
+    });
+
+    restoreDefaultsBtn.addEventListener('click', () => {
+      state.data = JSON.parse(JSON.stringify(defaultData));
+      headerRecipient.textContent = state.data.recipient;
+      finalLetterText.textContent = state.data.finalLetter;
+      updateMessageCard(state.stage);
+      closeCustomization();
+      showToast("Mensagens originais restauradas 🌸");
+    });
+
+    /**
+     * ============================================================================
+     * CANVAS DE FUNDO: PÉTALAS DE ROSA E CORAÇÕES FLUTUANTES
+     * ============================================================================
+     */
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const particles = [];
+    const petalColors = ['#F8B4C4', '#FFCCD5', '#F48FB1', '#E6C280', '#FFB3C6'];
+
+    class FloatingParticle {
+      constructor(isBurst = false) {
+        this.reset(isBurst);
+      }
+
+      reset(isBurst = false) {
+        this.x = Math.random() * width;
+        this.y = isBurst ? -20 - Math.random() * 120 : Math.random() * height;
+        this.size = isBurst ? 7 + Math.random() * 8 : 5 + Math.random() * 6;
+        this.speedY = isBurst ? 1.8 + Math.random() * 2.5 : 0.35 + Math.random() * 0.65;
+        this.speedX = (Math.random() - 0.5) * 0.8;
+        this.sway = Math.random() * Math.PI * 2;
+        this.swaySpeed = 0.015 + Math.random() * 0.02;
+        this.rotation = Math.random() * Math.PI * 2;
+        this.rotationSpeed = (Math.random() - 0.5) * 0.03;
+        this.color = petalColors[Math.floor(Math.random() * petalColors.length)];
+        this.type = Math.random() > 0.35 ? 'petal' : 'heart';
+        this.alpha = isBurst ? 0.9 : 0.35 + Math.random() * 0.3;
+        this.isBurst = isBurst;
+      }
+
+      update() {
+        this.sway += this.swaySpeed;
+        this.x += this.speedX + Math.sin(this.sway) * 0.6;
+        this.y += this.speedY;
+        this.rotation += this.rotationSpeed;
+
+        if (this.y > height + 25) {
+          if (this.isBurst) {
+            // Remove partículas extras de celebração após caírem
+            this.dead = true;
+          } else {
+            this.y = -20;
+            this.x = Math.random() * width;
+          }
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = this.color;
+
+        if (this.type === 'petal') {
+          // Desenha uma pétala orgânica suave
+          ctx.beginPath();
+          ctx.moveTo(0, -this.size);
+          ctx.bezierCurveTo(this.size, -this.size * 0.5, this.size * 0.8, this.size, 0, this.size);
+          ctx.bezierCurveTo(-this.size * 0.8, this.size, -this.size, -this.size * 0.5, 0, -this.size);
+          ctx.fill();
+        } else {
+          // Desenha um mini coração
+          const s = this.size * 0.65;
+          ctx.beginPath();
+          ctx.moveTo(0, s * 0.4);
+          ctx.bezierCurveTo(0, -s * 0.3, -s, -s * 0.3, -s, s * 0.3);
+          ctx.bezierCurveTo(-s, s * 0.8, 0, s * 1.2, 0, s * 1.5);
+          ctx.bezierCurveTo(0, s * 1.2, s, s * 0.8, s, s * 0.3);
+          ctx.bezierCurveTo(s, -s * 0.3, 0, -s * 0.3, 0, s * 0.4);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    // Popula partículas suaves iniciais no fundo
+    for (let i = 0; i < 26; i++) {
+      particles.push(new FloatingParticle(false));
+    }
+
+    // Dispara chuva extra de pétalas e corações
+    function spawnBurstParticles(count) {
+      for (let i = 0; i < count; i++) {
+        particles.push(new FloatingParticle(true));
+      }
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.update();
+        p.draw();
+        if (p.dead) {
+          particles.splice(i, 1);
+        }
+      }
+      requestAnimationFrame(animateCanvas);
+    }
+
+    // Inicializa a animação ao carregar a janela
+    window.onload = function () {
+      updateRoseVisuals(0);
+      animateCanvas();
+    };
+  </script>
+</body>
+</html>
